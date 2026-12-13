@@ -6,10 +6,10 @@ pcall(function()
 		if type(executorEnv) == "table" then B = executorEnv end
 	end
 end)
-B.BasetifyRuntime = B.BasetifyRuntime or _G.BasetifyRuntime or {}
-_G.BasetifyRuntime = B.BasetifyRuntime
-B.BasetifyRuntime.ScriptScope = {}
-B = B.BasetifyRuntime.ScriptScope
+B.CloudRuntime = B.CloudRuntime or _G.CloudRuntime or {}
+_G.CloudRuntime = B.CloudRuntime
+B.CloudRuntime.ScriptScope = {}
+B = B.CloudRuntime.ScriptScope
 
 B.TweenService = game:GetService("TweenService")
 B.UIS = game:GetService("UserInputService")
@@ -22,7 +22,7 @@ B.LocalPlayer = B.Players.LocalPlayer
 B.toast = nil
 
 B.Config = {
-	Name = "Basetify lyrics",
+	Name = "Cloud Music",
 	ToggleKey = Enum.KeyCode.K,
 	MusicFolder = "SpotifyMusic",
 	GitHubCatalogURL = "",
@@ -667,8 +667,8 @@ B.fetchRemoteText = function(url)
 	url = B.normalizeGithubURL(url)
 	if not url:match("^https://") then return nil, "Use an HTTPS raw file URL" end
 
-	local runtime = _G.BasetifyRuntime or {}
-	_G.BasetifyRuntime = runtime
+	local runtime = _G.CloudRuntime or {}
+	_G.CloudRuntime = runtime
 	runtime.remoteTextCache = runtime.remoteTextCache or {}
 	runtime.remoteFetchLocks = runtime.remoteFetchLocks or {}
 	local cached = runtime.remoteTextCache[url]
@@ -770,7 +770,7 @@ B.decodeBase64 = function(encoded)
 	for _, decode in ipairs(decoders) do
 		local ok, result = pcall(decode)
 		if ok and type(result) == "string" and #result > 0 then
-			if _G.BasetifyRuntime and _G.BasetifyRuntime.memoryStep then _G.BasetifyRuntime.memoryStep() end
+			if _G.CloudRuntime and _G.CloudRuntime.memoryStep then _G.CloudRuntime.memoryStep() end
 			task.wait()
 			return result, mime
 		end
@@ -783,7 +783,7 @@ B.decodeBase64 = function(encoded)
 	local chunkCount = 0
 	for i = 1, #data, 4 do
 		if i > 1 and i % 131072 == 1 then
-			if _G.BasetifyRuntime and _G.BasetifyRuntime.memoryStep then _G.BasetifyRuntime.memoryStep() end
+			if _G.CloudRuntime and _G.CloudRuntime.memoryStep then _G.CloudRuntime.memoryStep() end
 			task.wait()
 		end
 		local a, b, c, d = data:byte(i, i + 3)
@@ -968,8 +968,8 @@ end
 B.requestArtistPortrait = function(url, callback)
 	local portraitStamp = B.CacheClearStamp or 0
 	if B.ClearingCache then callback(nil); return end
-	local runtime = _G.BasetifyRuntime or {}
-	_G.BasetifyRuntime = runtime
+	local runtime = _G.CloudRuntime or {}
+	_G.CloudRuntime = runtime
 	runtime.artistPortraitAssetsV2 = runtime.artistPortraitAssetsV2 or {}
 	runtime.artistPortraitWaitersV2 = runtime.artistPortraitWaitersV2 or {}
 	local assets = runtime.artistPortraitAssetsV2
@@ -1069,7 +1069,7 @@ B.requestArtistPortrait = function(url, callback)
 			pcall(waiter, asset)
 		end
 		if not asset then
-			warn("[Basetify] Artist portrait could not be loaded (" .. tostring(url) .. "): " .. tostring(result))
+			warn("[Cloud] Artist portrait could not be loaded (" .. tostring(url) .. "): " .. tostring(result))
 		end
 	end)
 end
@@ -1151,7 +1151,7 @@ B.cachedAudioPath = function(url)
 	if url == "" or not B.Config.CacheRemoteAudio or B.Config.RefreshRemoteAudioCache or type(isfile) ~= "function" then
 		return nil
 	end
-	local cacheName = "BasetifyCache_" .. tostring(B.hashStr(url:lower()))
+	local cacheName = "CloudCache_" .. tostring(B.hashStr(url:lower()))
 	for _, ext in ipairs({ "mp3", "ogg", "wav", "flac" }) do
 		local cachedPath = B.Config.MusicFolder .. "/" .. cacheName .. "." .. ext
 		local checkOK, exists = pcall(isfile, cachedPath)
@@ -1173,7 +1173,7 @@ B.downloadRemoteAudio = function(url, title, wantedFormat, forceBase64)
 
 	local cachedPath, cachedFormat = B.cachedAudioPath(url)
 	if cachedPath then return cachedPath, cachedFormat end
-	local cacheName = "BasetifyCache_" .. tostring(B.hashStr(url:lower()))
+	local cacheName = "CloudCache_" .. tostring(B.hashStr(url:lower()))
 
 	local contents, fetchErr = B.fetchRemoteText(url)
 	if not contents then return nil, fetchErr end
@@ -1235,7 +1235,7 @@ B.downloadRemoteAudio = function(url, title, wantedFormat, forceBase64)
 	end
 	local savedPath, saveErr = B.writeAudioBytes(contents, cacheName)
 	contents = nil
-	if _G.BasetifyRuntime and _G.BasetifyRuntime.memoryStep then _G.BasetifyRuntime.memoryStep() end
+	if _G.CloudRuntime and _G.CloudRuntime.memoryStep then _G.CloudRuntime.memoryStep() end
 	return savedPath, saveErr
 end
 
@@ -1460,7 +1460,7 @@ B.loadGitHubCatalog = function(onPlan, onSong)
 						LyricsDemo = entry.LyricsDemo == true or entry.lyricsDemo == true,
 					}, true)
 					loaded += 1
-					if _G.BasetifyRuntime and _G.BasetifyRuntime.startupComplete then B.rebuildRows() end
+					if _G.CloudRuntime and _G.CloudRuntime.startupComplete then B.rebuildRows() end
 				else
 					failed += 1
 					warn("[Airflow Music] Could not load '" .. title .. "': " .. tostring(actualFormat))
@@ -1476,7 +1476,7 @@ end
 B.oldSound = B.SoundService:FindFirstChild("AirflowMusicSound")
 if B.oldSound then B.oldSound:Destroy() end
 B.sound = B.new("Sound", { Name = "AirflowMusicSound", Volume = math.clamp(B.state.volume, 0, 6), Looped = false, Parent = B.SoundService })
-B.pitchEffect = B.new("PitchShiftSoundEffect", { Name = "BasetifyPitch", Octave = 1, Parent = B.sound })
+B.pitchEffect = B.new("PitchShiftSoundEffect", { Name = "CloudPitch", Octave = 1, Parent = B.sound })
 
 B.videoPlayer = nil
 B.createVideoPlayer = function(parent)
@@ -1538,10 +1538,10 @@ B.W, B.H = 334, 190
 B.TITLE_H, B.BAR_H, B.GAP, B.SIDE_W = 0, 0, 6, 0
 
 B.guiParent = B.getGuiParent()
-B.oldGui = B.guiParent:FindFirstChild("BasetifyLyrics") or B.guiParent:FindFirstChild("Basetify") or B.guiParent:FindFirstChild("AirflowMusic")
+B.oldGui = B.guiParent:FindFirstChild("CloudLyrics") or B.guiParent:FindFirstChild("Cloud") or B.guiParent:FindFirstChild("AirflowMusic")
 if B.oldGui then B.oldGui:Destroy() end
 B.Gui = B.new("ScreenGui", {
-	Name = "BasetifyLyrics", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 999,
+	Name = "CloudLyrics", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 999,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = B.guiParent,
 })
 B.createVideoPlayer(B.Gui)
@@ -1551,135 +1551,135 @@ B.Root = B.new("Frame", {
 	Size = UDim2.fromOffset(B.W, B.H), BackgroundTransparency = 1, Visible = false, Parent = B.Gui,
 })
 
-_G.BasetifyRuntime = _G.BasetifyRuntime or {}
-_G.BasetifyRuntime.remoteTextCache = _G.BasetifyRuntime.remoteTextCache or {}
-_G.BasetifyRuntime.remoteFetchLocks = {}
-_G.BasetifyRuntime.skipRequested = false
-_G.BasetifyRuntime.mainUIInitialized = false
-_G.BasetifyRuntime.memoryStep = function()
+_G.CloudRuntime = _G.CloudRuntime or {}
+_G.CloudRuntime.remoteTextCache = _G.CloudRuntime.remoteTextCache or {}
+_G.CloudRuntime.remoteFetchLocks = {}
+_G.CloudRuntime.skipRequested = false
+_G.CloudRuntime.mainUIInitialized = false
+_G.CloudRuntime.memoryStep = function()
 	pcall(function()
 		if type(collectgarbage) == "function" then collectgarbage("step", 160) end
 	end)
 end
 
-_G.BasetifyRuntime.startupComplete = false
+_G.CloudRuntime.startupComplete = false
 
-_G.BasetifyRuntime.loadingOverlay = B.new("CanvasGroup", {
+_G.CloudRuntime.loadingOverlay = B.new("CanvasGroup", {
 	Name = "StartupLoading", AnchorPoint = Vector2.new(.5, .5),
 	Position = UDim2.fromScale(.5, .5), Size = UDim2.fromOffset(334, 190),
 	BackgroundTransparency = 1, BorderSizePixel = 0, GroupTransparency = 0,
 	ZIndex = 100, Active = false, Parent = B.Gui,
 })
 
-_G.BasetifyRuntime.loadingCard = B.new("Frame", {
+_G.CloudRuntime.loadingCard = B.new("Frame", {
 	Name = "LoadingCard", AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromScale(.5, .5),
 	Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(18, 18, 21),
-	BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 102, Parent = _G.BasetifyRuntime.loadingOverlay,
+	BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 102, Parent = _G.CloudRuntime.loadingOverlay,
 })
-B.corner(_G.BasetifyRuntime.loadingCard, UDim.new(0, 20))
-B.stroke(_G.BasetifyRuntime.loadingCard, Color3.fromRGB(66, 62, 84), .42, 1)
+B.corner(_G.CloudRuntime.loadingCard, UDim.new(0, 20))
+B.stroke(_G.CloudRuntime.loadingCard, Color3.fromRGB(66, 62, 84), .42, 1)
 B.new("UIGradient", {
 	Color = ColorSequence.new(Color3.fromRGB(25, 24, 30), Color3.fromRGB(15, 15, 18)),
-	Rotation = 90, Parent = _G.BasetifyRuntime.loadingCard,
+	Rotation = 90, Parent = _G.CloudRuntime.loadingCard,
 })
-_G.BasetifyRuntime.loadingScale = B.new("UIScale", { Scale = .94, Parent = _G.BasetifyRuntime.loadingCard })
+_G.CloudRuntime.loadingScale = B.new("UIScale", { Scale = .94, Parent = _G.CloudRuntime.loadingCard })
 
-_G.BasetifyRuntime.loadingLogo = B.new("Frame", {
+_G.CloudRuntime.loadingLogo = B.new("Frame", {
 	Position = UDim2.fromOffset(13, 11), Size = UDim2.fromOffset(27, 27),
-	BackgroundColor3 = B.Theme.Green, BorderSizePixel = 0, ZIndex = 103, Parent = _G.BasetifyRuntime.loadingCard,
+	BackgroundColor3 = B.Theme.Green, BorderSizePixel = 0, ZIndex = 103, Parent = _G.CloudRuntime.loadingCard,
 })
-B.corner(_G.BasetifyRuntime.loadingLogo, UDim.new(0, 8))
-_G.BasetifyRuntime.loadingLogoGradient = B.new("UIGradient", {
+B.corner(_G.CloudRuntime.loadingLogo, UDim.new(0, 8))
+_G.CloudRuntime.loadingLogoGradient = B.new("UIGradient", {
 	Color = ColorSequence.new(Color3.fromRGB(196, 172, 255), Color3.fromRGB(128, 94, 232)),
-	Rotation = 35, Parent = _G.BasetifyRuntime.loadingLogo,
+	Rotation = 35, Parent = _G.CloudRuntime.loadingLogo,
 })
 B.label({ Text = "♫", TextColor3 = Color3.fromRGB(14, 10, 24), FontFace = B.Fonts.Bold,
 	TextSize = 17, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1),
-	ZIndex = 104, Parent = _G.BasetifyRuntime.loadingLogo })
-B.label({ Text = "BASETIFY", TextColor3 = B.Theme.Text, FontFace = B.Fonts.Bold,
+	ZIndex = 104, Parent = _G.CloudRuntime.loadingLogo })
+B.label({ Text = "Cloud", TextColor3 = B.Theme.Text, FontFace = B.Fonts.Bold,
 	TextSize = 12, Position = UDim2.fromOffset(48, 9), Size = UDim2.fromOffset(130, 18),
-	ZIndex = 103, Parent = _G.BasetifyRuntime.loadingCard })
+	ZIndex = 103, Parent = _G.CloudRuntime.loadingCard })
 B.label({ Text = "MUSIC PLAYER", TextColor3 = Color3.fromRGB(150, 150, 162), FontFace = B.Fonts.Medium,
 	TextSize = 7, Position = UDim2.fromOffset(49, 25), Size = UDim2.fromOffset(130, 12),
-	ZIndex = 103, Parent = _G.BasetifyRuntime.loadingCard })
+	ZIndex = 103, Parent = _G.CloudRuntime.loadingCard })
 
-_G.BasetifyRuntime.startupBadge = B.new("Frame", {
+_G.CloudRuntime.startupBadge = B.new("Frame", {
 	AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -13, 0, 13),
 	Size = UDim2.fromOffset(62, 19), BackgroundColor3 = Color3.fromRGB(38, 33, 56),
-	BorderSizePixel = 0, ZIndex = 103, Parent = _G.BasetifyRuntime.loadingCard,
+	BorderSizePixel = 0, ZIndex = 103, Parent = _G.CloudRuntime.loadingCard,
 })
-B.corner(_G.BasetifyRuntime.startupBadge, UDim.new(1, 0))
-B.stroke(_G.BasetifyRuntime.startupBadge, Color3.fromRGB(92, 78, 136), .35, 1)
+B.corner(_G.CloudRuntime.startupBadge, UDim.new(1, 0))
+B.stroke(_G.CloudRuntime.startupBadge, Color3.fromRGB(92, 78, 136), .35, 1)
 B.label({ Text = "STARTUP", TextColor3 = Color3.fromRGB(204, 188, 255), FontFace = B.Fonts.Bold,
 	TextSize = 9, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1),
-	ZIndex = 104, Parent = _G.BasetifyRuntime.startupBadge })
+	ZIndex = 104, Parent = _G.CloudRuntime.startupBadge })
 
-_G.BasetifyRuntime.loadingTitle = B.label({ Text = "Getting your music ready", FontFace = B.Fonts.Bold,
+_G.CloudRuntime.loadingTitle = B.label({ Text = "Getting your music ready", FontFace = B.Fonts.Bold,
 	TextSize = 16, Position = UDim2.fromOffset(14, 49), Size = UDim2.new(1, -92, 0, 23),
-	ZIndex = 103, Parent = _G.BasetifyRuntime.loadingCard })
-_G.BasetifyRuntime.loadingSubtitle = B.label({ Text = "Your library will open as soon as every song is prepared.",
+	ZIndex = 103, Parent = _G.CloudRuntime.loadingCard })
+_G.CloudRuntime.loadingSubtitle = B.label({ Text = "Your library will open as soon as every song is prepared.",
 	TextColor3 = Color3.fromRGB(162, 162, 174), FontFace = B.Fonts.Regular, TextSize = 9,
 	Position = UDim2.fromOffset(14, 72), Size = UDim2.new(1, -28, 0, 15),
-	ZIndex = 103, Parent = _G.BasetifyRuntime.loadingCard })
+	ZIndex = 103, Parent = _G.CloudRuntime.loadingCard })
 
-_G.BasetifyRuntime.loadingEqualizer = B.new("Frame", {
+_G.CloudRuntime.loadingEqualizer = B.new("Frame", {
 	AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 49),
-	Size = UDim2.fromOffset(42, 23), BackgroundTransparency = 1, ZIndex = 103, Parent = _G.BasetifyRuntime.loadingCard,
+	Size = UDim2.fromOffset(42, 23), BackgroundTransparency = 1, ZIndex = 103, Parent = _G.CloudRuntime.loadingCard,
 })
-_G.BasetifyRuntime.equalizerBars = {}
+_G.CloudRuntime.equalizerBars = {}
 for i = 1, 7 do
 	local bar = B.new("Frame", {
 		AnchorPoint = Vector2.new(.5, 1), Position = UDim2.new((i - .5) / 7, 0, 1, 0),
 		Size = UDim2.fromOffset(4, 8 + (i % 3) * 4), BackgroundColor3 = B.Theme.Green,
-		BorderSizePixel = 0, ZIndex = 104, Parent = _G.BasetifyRuntime.loadingEqualizer,
+		BorderSizePixel = 0, ZIndex = 104, Parent = _G.CloudRuntime.loadingEqualizer,
 	})
 	B.corner(bar, UDim.new(1, 0))
-	table.insert(_G.BasetifyRuntime.equalizerBars, bar)
+	table.insert(_G.CloudRuntime.equalizerBars, bar)
 end
 
 B.label({ Text = "LIBRARY PROGRESS", TextColor3 = Color3.fromRGB(150, 150, 162),
 	FontFace = B.Fonts.Bold, TextSize = 8, Position = UDim2.fromOffset(14, 94),
-	Size = UDim2.fromOffset(190, 13), ZIndex = 103, Parent = _G.BasetifyRuntime.loadingCard })
-_G.BasetifyRuntime.loadingPercent = B.label({ Text = "0%", TextColor3 = B.Theme.Green, FontFace = B.Fonts.Bold,
+	Size = UDim2.fromOffset(190, 13), ZIndex = 103, Parent = _G.CloudRuntime.loadingCard })
+_G.CloudRuntime.loadingPercent = B.label({ Text = "0%", TextColor3 = B.Theme.Green, FontFace = B.Fonts.Bold,
 	TextSize = 10, TextXAlignment = Enum.TextXAlignment.Right,
 	Position = UDim2.new(1, -61, 0, 93), Size = UDim2.fromOffset(47, 15),
-	ZIndex = 103, Parent = _G.BasetifyRuntime.loadingCard })
-_G.BasetifyRuntime.loadingTrack = B.new("Frame", {
+	ZIndex = 103, Parent = _G.CloudRuntime.loadingCard })
+_G.CloudRuntime.loadingTrack = B.new("Frame", {
 	Position = UDim2.fromOffset(14, 110), Size = UDim2.new(1, -28, 0, 6),
-	BackgroundColor3 = Color3.fromRGB(40, 40, 48), BorderSizePixel = 0, ZIndex = 103, Parent = _G.BasetifyRuntime.loadingCard,
+	BackgroundColor3 = Color3.fromRGB(40, 40, 48), BorderSizePixel = 0, ZIndex = 103, Parent = _G.CloudRuntime.loadingCard,
 })
-B.corner(_G.BasetifyRuntime.loadingTrack, UDim.new(1, 0))
-_G.BasetifyRuntime.loadingFill = B.new("Frame", {
+B.corner(_G.CloudRuntime.loadingTrack, UDim.new(1, 0))
+_G.CloudRuntime.loadingFill = B.new("Frame", {
 	Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = B.Theme.Green,
-	BorderSizePixel = 0, ZIndex = 104, Parent = _G.BasetifyRuntime.loadingTrack,
+	BorderSizePixel = 0, ZIndex = 104, Parent = _G.CloudRuntime.loadingTrack,
 })
-B.corner(_G.BasetifyRuntime.loadingFill, UDim.new(1, 0))
+B.corner(_G.CloudRuntime.loadingFill, UDim.new(1, 0))
 B.new("UIGradient", {
 	Color = ColorSequence.new(Color3.fromRGB(196, 172, 255), Color3.fromRGB(140, 104, 240)),
-	Rotation = 0, Parent = _G.BasetifyRuntime.loadingFill,
+	Rotation = 0, Parent = _G.CloudRuntime.loadingFill,
 })
 
-_G.BasetifyRuntime.loadingCount = B.label({ Text = "0 / 0 SONGS", TextColor3 = Color3.fromRGB(216, 216, 226),
+_G.CloudRuntime.loadingCount = B.label({ Text = "0 / 0 SONGS", TextColor3 = Color3.fromRGB(216, 216, 226),
 	FontFace = B.Fonts.Bold, TextSize = 8, Position = UDim2.fromOffset(14, 121),
-	Size = UDim2.fromOffset(130, 14), ZIndex = 103, Parent = _G.BasetifyRuntime.loadingCard })
-_G.BasetifyRuntime.loadingStatus = B.label({ Text = "Organizing your music library...", TextColor3 = B.Theme.Text,
+	Size = UDim2.fromOffset(130, 14), ZIndex = 103, Parent = _G.CloudRuntime.loadingCard })
+_G.CloudRuntime.loadingStatus = B.label({ Text = "Organizing your music library...", TextColor3 = B.Theme.Text,
 	FontFace = B.Fonts.Medium, TextSize = 10, Position = UDim2.fromOffset(14, 140),
-	Size = UDim2.new(1, -135, 0, 15), ZIndex = 103, Parent = _G.BasetifyRuntime.loadingCard })
-_G.BasetifyRuntime.loadingDetail = B.label({ Text = "Preparing saved tracks and remote audio.",
+	Size = UDim2.new(1, -135, 0, 15), ZIndex = 103, Parent = _G.CloudRuntime.loadingCard })
+_G.CloudRuntime.loadingDetail = B.label({ Text = "Preparing saved tracks and remote audio.",
 	TextColor3 = Color3.fromRGB(140, 140, 152), FontFace = B.Fonts.Regular, TextSize = 8,
 	Position = UDim2.fromOffset(14, 157), Size = UDim2.new(1, -135, 0, 13),
-	ZIndex = 103, Parent = _G.BasetifyRuntime.loadingCard })
+	ZIndex = 103, Parent = _G.CloudRuntime.loadingCard })
 
 B.new("Frame", {
 	Position = UDim2.fromOffset(14, 181), Size = UDim2.new(1, -28, 0, 1),
 	BackgroundColor3 = Color3.fromRGB(54, 54, 64), BackgroundTransparency = .48,
-	BorderSizePixel = 0, ZIndex = 103, Parent = _G.BasetifyRuntime.loadingCard,
+	BorderSizePixel = 0, ZIndex = 103, Parent = _G.CloudRuntime.loadingCard,
 })
-_G.BasetifyRuntime.loadingChip = function(textValue, x, width, active)
+_G.CloudRuntime.loadingChip = function(textValue, x, width, active)
 	local chip = B.new("Frame", {
 		Position = UDim2.fromOffset(x, 166), Size = UDim2.fromOffset(width, 17),
 		BackgroundColor3 = active and Color3.fromRGB(44, 37, 68) or Color3.fromRGB(31, 31, 37),
-		BorderSizePixel = 0, ZIndex = 103, Parent = _G.BasetifyRuntime.loadingCard,
+		BorderSizePixel = 0, ZIndex = 103, Parent = _G.CloudRuntime.loadingCard,
 	})
 	B.corner(chip, UDim.new(1, 0))
 	B.label({ Text = textValue, TextColor3 = active and Color3.fromRGB(208, 194, 255) or Color3.fromRGB(132, 132, 144),
@@ -1687,15 +1687,15 @@ _G.BasetifyRuntime.loadingChip = function(textValue, x, width, active)
 		Size = UDim2.fromScale(1, 1), ZIndex = 104, Parent = chip })
 	return chip
 end
-_G.BasetifyRuntime.libraryChip = _G.BasetifyRuntime.loadingChip("01  LIBRARY", 28, 111, true)
-_G.BasetifyRuntime.audioChip = _G.BasetifyRuntime.loadingChip("02  AUDIO", 148, 98, false)
-_G.BasetifyRuntime.readyChip = _G.BasetifyRuntime.loadingChip("03  READY", 255, 94, false)
-_G.BasetifyRuntime.libraryChip.Visible = false
-_G.BasetifyRuntime.audioChip.Visible = false
-_G.BasetifyRuntime.readyChip.Visible = false
-_G.BasetifyRuntime.setLoadingStage = function(stage)
-	if _G.BasetifyRuntime.startupComplete then return end
-	for index, chip in ipairs({ _G.BasetifyRuntime.libraryChip, _G.BasetifyRuntime.audioChip, _G.BasetifyRuntime.readyChip }) do
+_G.CloudRuntime.libraryChip = _G.CloudRuntime.loadingChip("01  LIBRARY", 28, 111, true)
+_G.CloudRuntime.audioChip = _G.CloudRuntime.loadingChip("02  AUDIO", 148, 98, false)
+_G.CloudRuntime.readyChip = _G.CloudRuntime.loadingChip("03  READY", 255, 94, false)
+_G.CloudRuntime.libraryChip.Visible = false
+_G.CloudRuntime.audioChip.Visible = false
+_G.CloudRuntime.readyChip.Visible = false
+_G.CloudRuntime.setLoadingStage = function(stage)
+	if _G.CloudRuntime.startupComplete then return end
+	for index, chip in ipairs({ _G.CloudRuntime.libraryChip, _G.CloudRuntime.audioChip, _G.CloudRuntime.readyChip }) do
 		local active = index <= stage
 		B.tween(chip, { BackgroundColor3 = active and Color3.fromRGB(44, 37, 68) or Color3.fromRGB(31, 31, 37) }, .22)
 		for _, child in ipairs(chip:GetChildren()) do
@@ -1705,66 +1705,66 @@ _G.BasetifyRuntime.setLoadingStage = function(stage)
 		end
 	end
 end
-_G.BasetifyRuntime.skipButton = B.button({
+_G.CloudRuntime.skipButton = B.button({
 	Text = "SKIP  →", FontFace = B.Fonts.Bold, TextSize = 8,
 	TextColor3 = Color3.fromRGB(238, 232, 255),
 	Position = UDim2.fromOffset(222, 153), Size = UDim2.fromOffset(98, 24),
 	BackgroundColor3 = Color3.fromRGB(50, 42, 78), BackgroundTransparency = 0,
-	ZIndex = 104, Parent = _G.BasetifyRuntime.loadingCard,
+	ZIndex = 104, Parent = _G.CloudRuntime.loadingCard,
 })
-B.corner(_G.BasetifyRuntime.skipButton, UDim.new(0, 9))
-B.stroke(_G.BasetifyRuntime.skipButton, Color3.fromRGB(112, 94, 172), .38, 1)
-_G.BasetifyRuntime.skipButton.MouseEnter:Connect(function()
-	B.tween(_G.BasetifyRuntime.skipButton, { BackgroundColor3 = Color3.fromRGB(72, 60, 114) }, .14)
+B.corner(_G.CloudRuntime.skipButton, UDim.new(0, 9))
+B.stroke(_G.CloudRuntime.skipButton, Color3.fromRGB(112, 94, 172), .38, 1)
+_G.CloudRuntime.skipButton.MouseEnter:Connect(function()
+	B.tween(_G.CloudRuntime.skipButton, { BackgroundColor3 = Color3.fromRGB(72, 60, 114) }, .14)
 end)
-_G.BasetifyRuntime.skipButton.MouseLeave:Connect(function()
-	B.tween(_G.BasetifyRuntime.skipButton, { BackgroundColor3 = Color3.fromRGB(50, 42, 78) }, .14)
+_G.CloudRuntime.skipButton.MouseLeave:Connect(function()
+	B.tween(_G.CloudRuntime.skipButton, { BackgroundColor3 = Color3.fromRGB(50, 42, 78) }, .14)
 end)
 
-_G.BasetifyRuntime.loadingPlanTotal, _G.BasetifyRuntime.loadingPlanDone = 0, 0
-_G.BasetifyRuntime.setLoadingProgress = function(done, total, statusText, detailText)
-	if _G.BasetifyRuntime.startupComplete then return end
-	_G.BasetifyRuntime.loadingPlanDone = math.max(0, tonumber(done) or 0)
-	_G.BasetifyRuntime.loadingPlanTotal = math.max(0, tonumber(total) or 0)
-	local ratio = _G.BasetifyRuntime.loadingPlanTotal > 0 and math.clamp(_G.BasetifyRuntime.loadingPlanDone / _G.BasetifyRuntime.loadingPlanTotal, 0, 1) or 0
+_G.CloudRuntime.loadingPlanTotal, _G.CloudRuntime.loadingPlanDone = 0, 0
+_G.CloudRuntime.setLoadingProgress = function(done, total, statusText, detailText)
+	if _G.CloudRuntime.startupComplete then return end
+	_G.CloudRuntime.loadingPlanDone = math.max(0, tonumber(done) or 0)
+	_G.CloudRuntime.loadingPlanTotal = math.max(0, tonumber(total) or 0)
+	local ratio = _G.CloudRuntime.loadingPlanTotal > 0 and math.clamp(_G.CloudRuntime.loadingPlanDone / _G.CloudRuntime.loadingPlanTotal, 0, 1) or 0
 	local shownPercent = math.floor(ratio * 97 + .5)
-	if _G.BasetifyRuntime.loadingPlanTotal > 0 and _G.BasetifyRuntime.loadingPlanDone >= _G.BasetifyRuntime.loadingPlanTotal then shownPercent = 98 end
-	_G.BasetifyRuntime.loadingPercent.Text = tostring(shownPercent) .. "%"
-	_G.BasetifyRuntime.loadingCount.Text = _G.BasetifyRuntime.loadingPlanTotal > 0
-		and string.format("%d / %d SONGS", _G.BasetifyRuntime.loadingPlanDone, _G.BasetifyRuntime.loadingPlanTotal)
-		or string.format("%d SONGS FOUND", _G.BasetifyRuntime.loadingPlanDone)
-	_G.BasetifyRuntime.loadingStatus.Text = statusText or "Preparing your music..."
-	_G.BasetifyRuntime.loadingDetail.Text = detailText or "This may take a moment while audio is downloaded."
-	B.tween(_G.BasetifyRuntime.loadingFill, { Size = UDim2.new(ratio * .98, 0, 1, 0) }, .38, B.QUINT)
+	if _G.CloudRuntime.loadingPlanTotal > 0 and _G.CloudRuntime.loadingPlanDone >= _G.CloudRuntime.loadingPlanTotal then shownPercent = 98 end
+	_G.CloudRuntime.loadingPercent.Text = tostring(shownPercent) .. "%"
+	_G.CloudRuntime.loadingCount.Text = _G.CloudRuntime.loadingPlanTotal > 0
+		and string.format("%d / %d SONGS", _G.CloudRuntime.loadingPlanDone, _G.CloudRuntime.loadingPlanTotal)
+		or string.format("%d SONGS FOUND", _G.CloudRuntime.loadingPlanDone)
+	_G.CloudRuntime.loadingStatus.Text = statusText or "Preparing your music..."
+	_G.CloudRuntime.loadingDetail.Text = detailText or "This may take a moment while audio is downloaded."
+	B.tween(_G.CloudRuntime.loadingFill, { Size = UDim2.new(ratio * .98, 0, 1, 0) }, .38, B.QUINT)
 end
 
-_G.BasetifyRuntime.finishLoadingScreen = function(loadedCount, failedCount)
-	if _G.BasetifyRuntime.startupComplete then return end
+_G.CloudRuntime.finishLoadingScreen = function(loadedCount, failedCount)
+	if _G.CloudRuntime.startupComplete then return end
 	loadedCount = math.max(0, tonumber(loadedCount) or 0)
 	failedCount = math.max(0, tonumber(failedCount) or 0)
-	_G.BasetifyRuntime.loadingTitle.Text = "Your music is ready"
-	_G.BasetifyRuntime.loadingSubtitle.Text = "Everything has been prepared. Opening your library..."
-	_G.BasetifyRuntime.loadingStatus.Text = failedCount > 0
+	_G.CloudRuntime.loadingTitle.Text = "Your music is ready"
+	_G.CloudRuntime.loadingSubtitle.Text = "Everything has been prepared. Opening your library..."
+	_G.CloudRuntime.loadingStatus.Text = failedCount > 0
 		and (tostring(loadedCount) .. " songs prepared • " .. tostring(failedCount) .. " skipped")
 		or (tostring(loadedCount) .. " songs ready to play")
-	_G.BasetifyRuntime.loadingDetail.Text = "Finishing the player setup..."
-	_G.BasetifyRuntime.loadingCount.Text = string.format("%d SONGS READY", loadedCount)
-	_G.BasetifyRuntime.loadingPercent.Text = "100%"
-	B.tween(_G.BasetifyRuntime.loadingFill, { Size = UDim2.new(1, 0, 1, 0) }, .35, B.QUINT)
+	_G.CloudRuntime.loadingDetail.Text = "Finishing the player setup..."
+	_G.CloudRuntime.loadingCount.Text = string.format("%d SONGS READY", loadedCount)
+	_G.CloudRuntime.loadingPercent.Text = "100%"
+	B.tween(_G.CloudRuntime.loadingFill, { Size = UDim2.new(1, 0, 1, 0) }, .35, B.QUINT)
 	task.wait(.42)
-	if _G.BasetifyRuntime.openMainUI then _G.BasetifyRuntime.openMainUI(false) end
+	if _G.CloudRuntime.openMainUI then _G.CloudRuntime.openMainUI(false) end
 end
 
-B.tween(_G.BasetifyRuntime.loadingScale, { Scale = 1 }, .55, B.LIQUID)
-B.tween(_G.BasetifyRuntime.loadingLogoGradient, { Rotation = 395 }, 3.2, Enum.EasingStyle.Linear, Enum.EasingDirection.Out)
+B.tween(_G.CloudRuntime.loadingScale, { Scale = 1 }, .55, B.LIQUID)
+B.tween(_G.CloudRuntime.loadingLogoGradient, { Rotation = 395 }, 3.2, Enum.EasingStyle.Linear, Enum.EasingDirection.Out)
 task.spawn(function()
-	for i, bar in ipairs(_G.BasetifyRuntime.equalizerBars) do
+	for i, bar in ipairs(_G.CloudRuntime.equalizerBars) do
 		local targetHeight = 9 + ((i * 7) % 19)
 		B.tween(bar, { Size = UDim2.fromOffset(4, targetHeight) }, .38 + (i % 3) * .08,
 			Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 	end
-	while _G.BasetifyRuntime.loadingOverlay and _G.BasetifyRuntime.loadingOverlay.Parent and _G.BasetifyRuntime.loadingOverlay.GroupTransparency < 1 do
-		for i, bar in ipairs(_G.BasetifyRuntime.equalizerBars) do
+	while _G.CloudRuntime.loadingOverlay and _G.CloudRuntime.loadingOverlay.Parent and _G.CloudRuntime.loadingOverlay.GroupTransparency < 1 do
+		for i, bar in ipairs(_G.CloudRuntime.equalizerBars) do
 			local h = 7 + ((math.floor(os.clock() * 4 + i * 5) * (i + 3)) % 21)
 			B.tween(bar, { Size = UDim2.fromOffset(4, h) }, .32 + (i % 4) * .04,
 				Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
@@ -1773,8 +1773,8 @@ task.spawn(function()
 	end
 end)
 task.spawn(function()
-	while _G.BasetifyRuntime.loadingOverlay and _G.BasetifyRuntime.loadingOverlay.Parent and _G.BasetifyRuntime.loadingOverlay.GroupTransparency < 1 do
-		B.tween(_G.BasetifyRuntime.loadingLogoGradient, { Rotation = _G.BasetifyRuntime.loadingLogoGradient.Rotation + 35 }, 1.4, Enum.EasingStyle.Linear)
+	while _G.CloudRuntime.loadingOverlay and _G.CloudRuntime.loadingOverlay.Parent and _G.CloudRuntime.loadingOverlay.GroupTransparency < 1 do
+		B.tween(_G.CloudRuntime.loadingLogoGradient, { Rotation = _G.CloudRuntime.loadingLogoGradient.Rotation + 35 }, 1.4, Enum.EasingStyle.Linear)
 		task.wait(1.4)
 	end
 end)
@@ -1797,9 +1797,9 @@ B.fit = function()
 	local fit = math.min(availableWidth / B.W, availableHeight / B.H, 1)
 	local lyricsExpanded = (_G.__AirflowMusicLyrics and _G.__AirflowMusicLyrics.Open == true) or B.LibraryOpen == true
 	B.fitScale.Scale = lyricsExpanded and 1 or math.clamp(fit, .1, 1)
-	if _G.BasetifyRuntime.loadingScale then
+	if _G.CloudRuntime.loadingScale then
 		local loadingFit = math.min(availableWidth / 334, availableHeight / 190, .95)
-		_G.BasetifyRuntime.loadingScale.Scale = math.clamp(loadingFit, .1, .95)
+		_G.CloudRuntime.loadingScale.Scale = math.clamp(loadingFit, .1, .95)
 	end
 end
 B.fit()
@@ -2068,7 +2068,7 @@ B.settingsPanel = B.new("ScrollingFrame", {
 	ScrollBarImageColor3 = Color3.fromRGB(94, 94, 104), ElasticBehavior = Enum.ElasticBehavior.Never,
 })
 B.label({ Text = "Settings", FontFace = B.Fonts.Bold, TextSize = 30, Position = UDim2.fromOffset(28, 24), Size = UDim2.new(1, -56, 0, 38), Parent = B.settingsPanel })
-B.label({ Text = "Control what Basetify keeps between sessions.", TextColor3 = B.Theme.Muted, TextSize = 14, Position = UDim2.fromOffset(30, 64), Size = UDim2.new(1, -60, 0, 22), Parent = B.settingsPanel })
+B.label({ Text = "Control what Cloud keeps between sessions.", TextColor3 = B.Theme.Muted, TextSize = 14, Position = UDim2.fromOffset(30, 64), Size = UDim2.new(1, -60, 0, 22), Parent = B.settingsPanel })
 
 B.saveCard = B.new("Frame", {
 	Position = UDim2.fromOffset(24, 112), Size = UDim2.new(1, -48, 0, 112),
@@ -3985,7 +3985,7 @@ do
 		Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 40),
 		BackgroundTransparency = 1, Visible = false, Parent = previewFrame,
 	})
-	B.label({ Text = "BASETIFY  /  LYRICS", FontFace = B.Fonts.Bold, TextSize = 7, TextColor3 = B.Theme.Green,
+	B.label({ Text = "Cloud  /  LYRICS", FontFace = B.Fonts.Bold, TextSize = 7, TextColor3 = B.Theme.Green,
 		Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -24, 0, 10), Parent = previewTop })
 	B.label({ Text = "A song  ·  Artist", FontFace = B.Fonts.Bold, TextSize = 10, TextColor3 = B.Theme.Text,
 		Position = UDim2.fromOffset(12, 17), Size = UDim2.new(1, -24, 0, 16), Parent = previewTop })
@@ -4302,7 +4302,7 @@ do
 	brandIcon.Image.ZIndex = 5
 	brandIcon.Text.ZIndex = 5
 	B.label({
-		Text = "BASETIFY LYRICS", FontFace = B.Fonts.Bold, TextSize = 14,
+		Text = "Cloud Music", FontFace = B.Fonts.Bold, TextSize = 14,
 		TextColor3 = Color3.fromRGB(238, 241, 250),
 		Position = UDim2.fromOffset(38, 8), Size = UDim2.new(1, -92, 0, 25),
 		ZIndex = 4, Parent = pill,
@@ -5557,8 +5557,8 @@ do
 		B.Piano.RenderList()
 		local loadStamp = B.CacheClearStamp or 0
 		task.spawn(function()
-			local runtime = _G.BasetifyRuntime or {}
-			_G.BasetifyRuntime = runtime
+			local runtime = _G.CloudRuntime or {}
+			_G.CloudRuntime = runtime
 			local document = nil
 			local catalogAvailable = false
 			if not force and runtime.pianoSheetCatalogURL == B.Piano.URL and type(runtime.pianoSheetCatalog) == "table"
@@ -5641,13 +5641,13 @@ do
 	importUI.Mode = "song"
 
 	importUI.Backdrop = B.new("TextButton", {
-		Name = "BasetifyImportBackdrop", Text = "", AutoButtonColor = false,
+		Name = "CloudImportBackdrop", Text = "", AutoButtonColor = false,
 		Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0, 0),
 		BackgroundColor3 = Color3.fromRGB(5, 5, 8), BackgroundTransparency = 1,
 		BorderSizePixel = 0, Visible = false, ZIndex = 180, Parent = B.Gui,
 	})
 	importUI.Card = B.new("CanvasGroup", {
-		Name = "BasetifyImportCard", AnchorPoint = Vector2.new(.5, .5),
+		Name = "CloudImportCard", AnchorPoint = Vector2.new(.5, .5),
 		Position = UDim2.fromScale(.5, .5), Size = UDim2.fromOffset(480, 396),
 		BackgroundColor3 = Color3.fromRGB(20, 20, 25), BorderSizePixel = 0,
 		GroupTransparency = 1, Visible = false, ClipsDescendants = true,
@@ -6437,8 +6437,8 @@ do
 	}
 
 	B.MiniGuide.IsDone = function()
-		local runtime = _G.BasetifyRuntime or {}
-		_G.BasetifyRuntime = runtime
+		local runtime = _G.CloudRuntime or {}
+		_G.CloudRuntime = runtime
 		if runtime.songMenuGuideDone == true then return true end
 		if type(isfile) == "function" and type(readfile) == "function" then
 			local ok, saved = pcall(readfile, B.MiniGuide.File)
@@ -6573,8 +6573,8 @@ do
 	end
 
 	B.MiniGuide.Reset = function()
-		local runtime = _G.BasetifyRuntime or {}
-		_G.BasetifyRuntime = runtime
+		local runtime = _G.CloudRuntime or {}
+		_G.CloudRuntime = runtime
 		runtime.songMenuGuideDone = nil
 		B.MiniGuide.Pause()
 		pcall(function()
@@ -6588,8 +6588,8 @@ do
 	end
 
 	B.MiniGuide.Finish = function()
-		local runtime = _G.BasetifyRuntime or {}
-		_G.BasetifyRuntime = runtime
+		local runtime = _G.CloudRuntime or {}
+		_G.CloudRuntime = runtime
 		runtime.songMenuGuideDone = true
 		B.MiniGuide.Pause()
 		pcall(function()
@@ -6881,7 +6881,7 @@ do
 	settingsBtn.MouseButton1Click:Connect(function() setSettingsOpen(not settingsOpen) end)
 
 	local noticeCard = B.new("CanvasGroup", {
-		Name = "BasetifyExecutionNotice", AnchorPoint = Vector2.new(1, 1),
+		Name = "CloudExecutionNotice", AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -16, 1, 24), Size = UDim2.fromOffset(316, 148),
 		BackgroundColor3 = Color3.fromRGB(23, 23, 28), BorderSizePixel = 0,
 		GroupTransparency = 1, Visible = false, ClipsDescendants = true,
@@ -6900,7 +6900,7 @@ do
 	noticeIcon.Image.ZIndex = 124
 	noticeIcon.Text.ZIndex = 124
 	B.label({
-		Text = "Basetify Notice", FontFace = B.Fonts.Bold, TextSize = 14,
+		Text = "Cloud Notice", FontFace = B.Fonts.Bold, TextSize = 14,
 		TextColor3 = B.Theme.Text, Position = UDim2.fromOffset(57, 14),
 		Size = UDim2.new(1, -74, 0, 19), ZIndex = 122, Parent = noticeCard,
 	})
@@ -7485,9 +7485,9 @@ function B.showWindow()
 		end
 	end)
 end
-_G.BasetifyRuntime.initializeMainUI = function()
-	if _G.BasetifyRuntime.mainUIInitialized then return end
-	_G.BasetifyRuntime.mainUIInitialized = true
+_G.CloudRuntime.initializeMainUI = function()
+	if _G.CloudRuntime.mainUIInitialized then return end
+	_G.CloudRuntime.mainUIInitialized = true
 	B.rebuildRows()
 	B.setSpeed(1)
 	B.volume:Set(B.state.volume / 6)
@@ -7496,16 +7496,16 @@ _G.BasetifyRuntime.initializeMainUI = function()
 	B.refreshPlayState()
 	B.setView("all")
 end
-_G.BasetifyRuntime.openMainUI = function(skipped)
-	if _G.BasetifyRuntime.startupComplete then return false end
-	_G.BasetifyRuntime.startupComplete = true
-	_G.BasetifyRuntime.skipped = skipped == true
-	_G.BasetifyRuntime.initializeMainUI()
+_G.CloudRuntime.openMainUI = function(skipped)
+	if _G.CloudRuntime.startupComplete then return false end
+	_G.CloudRuntime.startupComplete = true
+	_G.CloudRuntime.skipped = skipped == true
+	_G.CloudRuntime.initializeMainUI()
 	if skipped then
-		_G.BasetifyRuntime.loadingTitle.Text = "Opening your library"
-		_G.BasetifyRuntime.loadingSubtitle.Text = "Your songs will continue loading in the background."
-		_G.BasetifyRuntime.loadingStatus.Text = "Player opened • Downloads still running"
-		_G.BasetifyRuntime.loadingDetail.Text = "You can start listening while the remaining songs finish."
+		_G.CloudRuntime.loadingTitle.Text = "Opening your library"
+		_G.CloudRuntime.loadingSubtitle.Text = "Your songs will continue loading in the background."
+		_G.CloudRuntime.loadingStatus.Text = "Player opened • Downloads still running"
+		_G.CloudRuntime.loadingDetail.Text = "You can start listening while the remaining songs finish."
 	end
 	B.showWindow()
 	task.delay(.48, function()
@@ -7513,21 +7513,21 @@ _G.BasetifyRuntime.openMainUI = function(skipped)
 			B.MiniAPI.showNotice()
 		end
 	end)
-	if _G.BasetifyRuntime.loadingOverlay and _G.BasetifyRuntime.loadingOverlay.Parent then
-		B.tween(_G.BasetifyRuntime.loadingOverlay, { GroupTransparency = 1 }, .36, B.QUINT)
+	if _G.CloudRuntime.loadingOverlay and _G.CloudRuntime.loadingOverlay.Parent then
+		B.tween(_G.CloudRuntime.loadingOverlay, { GroupTransparency = 1 }, .36, B.QUINT)
 		task.delay(.4, function()
-			if _G.BasetifyRuntime.loadingOverlay and _G.BasetifyRuntime.loadingOverlay.Parent then
-				_G.BasetifyRuntime.loadingOverlay:Destroy()
+			if _G.CloudRuntime.loadingOverlay and _G.CloudRuntime.loadingOverlay.Parent then
+				_G.CloudRuntime.loadingOverlay:Destroy()
 			end
 		end)
 	end
 	return true
 end
-if _G.BasetifyRuntime.skipButton then
-	_G.BasetifyRuntime.skipButton.MouseButton1Click:Connect(function()
-		if _G.BasetifyRuntime.startupComplete then return end
-		_G.BasetifyRuntime.skipRequested = true
-		_G.BasetifyRuntime.openMainUI(true)
+if _G.CloudRuntime.skipButton then
+	_G.CloudRuntime.skipButton.MouseButton1Click:Connect(function()
+		if _G.CloudRuntime.startupComplete then return end
+		_G.CloudRuntime.skipRequested = true
+		_G.CloudRuntime.openMainUI(true)
 	end)
 end
 function B.showMini()
@@ -7570,13 +7570,13 @@ B.bind(B.UIS.InputBegan, function(i, gp)
 
 	if B.Piano and (B.Piano.Running or (B.Piano.SuppressToggleUntil or 0) >= os.clock()) then return end
 	if i.KeyCode == B.Config.ToggleKey then
-		if not _G.BasetifyRuntime.startupComplete then return end
+		if not _G.CloudRuntime.startupComplete then return end
 		if B.state.mode == "hidden" then B.showWindow() else B.hideAll() end
 	end
 end)
 
-_G.BasetifyRuntime.lastSec, _G.BasetifyRuntime.lastLen = -1, -1
-_G.BasetifyRuntime.videoEndHandled = false
+_G.CloudRuntime.lastSec, _G.CloudRuntime.lastLen = -1, -1
+_G.CloudRuntime.videoEndHandled = false
 B.bind(B.RunService.Heartbeat, function(dt)
 	local len = B.mediaNumber("TimeLength")
 	if B.state.current and len > 0 then
@@ -7585,9 +7585,9 @@ B.bind(B.RunService.Heartbeat, function(dt)
 		if not progress.Dragging then
 			progress:Set(pos / len)
 			local s = math.floor(pos)
-			if s ~= _G.BasetifyRuntime.lastSec then _G.BasetifyRuntime.lastSec = s; timeL.Text = B.fmt(pos) end
+			if s ~= _G.CloudRuntime.lastSec then _G.CloudRuntime.lastSec = s; timeL.Text = B.fmt(pos) end
 		end
-		if len ~= _G.BasetifyRuntime.lastLen then _G.BasetifyRuntime.lastLen = len; timeR.Text = B.fmtDuration(len) end
+		if len ~= _G.CloudRuntime.lastLen then _G.CloudRuntime.lastLen = len; timeR.Text = B.fmtDuration(len) end
 	end
 	local active = B.state.playing and B.mediaPlaying()
 	local loud
@@ -7598,16 +7598,16 @@ B.bind(B.RunService.Heartbeat, function(dt)
 	end
 	if B.state.current and B.state.current.Format == "mp4" and B.state.playing and not B.state.loading and len > 0 then
 		local pos = B.mediaNumber("TimePosition")
-		if pos >= len - .12 and not B.mediaPlaying() and not _G.BasetifyRuntime.videoEndHandled then
-			_G.BasetifyRuntime.videoEndHandled = true
+		if pos >= len - .12 and not B.mediaPlaying() and not _G.CloudRuntime.videoEndHandled then
+			_G.CloudRuntime.videoEndHandled = true
 			task.defer(function()
 				if B.state.current and B.state.current.Format == "mp4" and B.state.playing then B.nextTrack(true) end
 			end)
 		elseif pos < len - .5 then
-			_G.BasetifyRuntime.videoEndHandled = false
+			_G.CloudRuntime.videoEndHandled = false
 		end
 	else
-		_G.BasetifyRuntime.videoEndHandled = false
+		_G.CloudRuntime.videoEndHandled = false
 	end
 	local now = os.clock()
 	local cur = B.state.current and B.rowRefs[B.state.current.Key]
@@ -7670,7 +7670,7 @@ do
 		Size = UDim2.new(1, -84, 0, 23), ZIndex = 153, Parent = card,
 	})
 	B.label({
-		Text = "This puts Basetify back in its first-run state.",
+		Text = "This puts Cloud back in its first-run state.",
 		FontFace = B.Fonts.Regular, TextSize = 9, TextColor3 = Color3.fromRGB(163, 163, 174),
 		Position = UDim2.fromOffset(66, 53), Size = UDim2.new(1, -84, 0, 15),
 		ZIndex = 153, Parent = card,
@@ -7887,8 +7887,8 @@ do
 		end
 
 
-		local runtime = _G.BasetifyRuntime or {}
-		_G.BasetifyRuntime = runtime
+		local runtime = _G.CloudRuntime or {}
+		_G.CloudRuntime = runtime
 		runtime.cacheEpoch = (runtime.cacheEpoch or 0) + 1
 		runtime.remoteTextCache = {}
 		runtime.remoteFetchLocks = {}
@@ -8022,17 +8022,17 @@ do
 		cacheDialogBusy = false
 		closeCacheDialog()
 		if callOK and ok then
-			B.toast(message or "Basetify reset complete")
+			B.toast(message or "Cloud reset complete")
 		else
 			B.toast(message or "Could not clear cache")
-			warn("[Basetify] Clear Cache failed: " .. tostring(message))
+			warn("[Cloud] Clear Cache failed: " .. tostring(message))
 		end
 	end)
 end
 
 
 pcall(function()
-	getgenv().Basetify = {
+	getgenv().Cloud = {
 		Add = function(data) local t = B.addTrack(data, true); B.rebuildRows(); return t end,
 		AddRemote = function(data)
 			local path, actualFormat = B.downloadRemoteAudio(data.URL or data.Base64URL, data.Title or "Untitled", data.Format, data.Base64URL ~= nil)
@@ -8048,14 +8048,14 @@ pcall(function()
 		Toggle = B.togglePlay, Next = function() B.nextTrack(false) end, Prev = B.prevTrack,
 		SetSpeed = B.setSpeed, Seek = B.seekBy, Destroy = function() B.Gui:Destroy() end,
 	}
-	getgenv().AirflowMusic = getgenv().Basetify
+	getgenv().AirflowMusic = getgenv().Cloud
 end)
 
 task.spawn(function()
 	task.wait()
 	local startupCacheStamp = B.CacheClearStamp or 0
-	_G.BasetifyRuntime.setLoadingStage(1)
-	_G.BasetifyRuntime.setLoadingProgress(0, 0, "Organizing your music library...", "Checking saved songs and local files.")
+	_G.CloudRuntime.setLoadingStage(1)
+	_G.CloudRuntime.setLoadingProgress(0, 0, "Organizing your music library...", "Checking saved songs and local files.")
 
 	B.loadLibrary()
 	B.LoadImportedTracks()
@@ -8100,11 +8100,11 @@ task.spawn(function()
 	end
 
 	local readyCount = #B.Tracks
-	_G.BasetifyRuntime.setLoadingProgress(readyCount, localCount + #downloadJobs, "Opening your music library",
+	_G.CloudRuntime.setLoadingProgress(readyCount, localCount + #downloadJobs, "Opening your music library",
 		readyCount > 0 and (tostring(readyCount) .. " cached or local song(s) ready.")
 		or "The player is opening. First-time downloads will continue in the background.")
-	_G.BasetifyRuntime.initializeMainUI()
-	_G.BasetifyRuntime.openMainUI(true)
+	_G.CloudRuntime.initializeMainUI()
+	_G.CloudRuntime.openMainUI(true)
 
 	if defaultTrackToPlay and defaultSong and defaultSong.AutoPlay and not B.state.current then
 		B.state.queue = B.Tracks
@@ -8163,7 +8163,7 @@ task.spawn(function()
 						end
 					else
 						failedCount += 1
-						warn("[Basetify] Could not load '" .. title .. "': " .. tostring(actualFormat or "Unknown loading error"))
+						warn("[Cloud] Could not load '" .. title .. "': " .. tostring(actualFormat or "Unknown loading error"))
 					end
 
 					completed += 1
@@ -8178,7 +8178,7 @@ task.spawn(function()
 			for _ = 1, workerCount do
 				task.spawn(function()
 					local workerOK, workerErr = pcall(runWorker)
-					if not workerOK then warn("[Basetify] Download worker failed: " .. tostring(workerErr)) end
+					if not workerOK then warn("[Cloud] Download worker failed: " .. tostring(workerErr)) end
 					workersRemaining -= 1
 				end)
 			end
